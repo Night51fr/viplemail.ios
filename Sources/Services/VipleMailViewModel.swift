@@ -74,6 +74,16 @@ public final class VipleMailViewModel: ObservableObject {
     @Published public var contacts: [VipleMailContact] = []
     @Published public var chatSessions: [VipleChatSession] = []
     @Published public var chatUnreadCount: Int = 0
+    @Published public var hasChatMeInstalled: Bool = false
+
+    public var isChatMeAppInstalled: Bool {
+        #if canImport(UIKit)
+        if let url = URL(string: "viplechatme://"), UIApplication.shared.canOpenURL(url) {
+            return true
+        }
+        #endif
+        return hasChatMeInstalled
+    }
     @Published public var settings: VipleMailSettings = VipleMailSettings()
     @Published public var lastDiagnosticsPing: VipleMailDiagnosticsPing? = nil
     @Published public var connectedDevices: [VipleConnectedDeviceDto] = []
@@ -634,6 +644,9 @@ public final class VipleMailViewModel: ObservableObject {
                 }
                 if let srvChats = res.chatSessions {
                     self.chatSessions = srvChats
+                }
+                if let srvChatMe = res.hasChatMeInstalled {
+                    self.hasChatMeInstalled = srvChatMe
                 }
                 if let srvFriends = res.friends {
                     self.friends = srvFriends
@@ -1577,9 +1590,12 @@ public final class VipleMailViewModel: ObservableObject {
             let res = try await VipleMailAPIClient.shared.fetchChatSessions(email: chatMbx, cid: currentCid)
             if res.ok {
                 self.chatSessions = res.sessions ?? []
+                if let srvChatMe = res.hasChatMeInstalled {
+                    self.hasChatMeInstalled = srvChatMe
+                }
                 self.chatUnreadCount = res.chatUnreadCount ?? self.chatSessions.reduce(0) { $0 + $1.unreadCount }
                 await VipleMailNotificationManager.shared.applyAppBadgeCount(
-                    settings.pushNotificationsEnabled ? (unreadInboxCount + chatUnreadCount) : 0
+                    settings.pushNotificationsEnabled ? unreadInboxCount : 0
                 )
             }
         } catch { }

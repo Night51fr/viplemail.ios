@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 public struct MailChatView: View {
     @EnvironmentObject private var vm: VipleMailViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openURL) private var openURL
     @State private var searchQuery: String = ""
     @State private var isShowingNewChatSheet: Bool = false
     @State private var newChatAddress: String = ""
@@ -34,6 +35,10 @@ public struct MailChatView: View {
     public var body: some View {
         VStack(spacing: 0) {
             chatHeaderBar
+
+            if !vm.isChatMeAppInstalled {
+                installChatMeBanner
+            }
 
             if !vipleMailContacts.isEmpty && searchQuery.isEmpty {
                 quickVipleContactsStrip
@@ -96,11 +101,11 @@ public struct MailChatView: View {
         return VStack(spacing: compact ? 8 : 10) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Chat")
+                    Text("Viple ChatMe")
                         .font(.system(size: compact ? 19 : 22, weight: .black, design: .rounded))
                         .foregroundStyle(VipleMailPalette.ink)
                         .lineLimit(1)
-                    Text("Discussions @viplemail.fr & @cenelis.com")
+                    Text("Discussions synchronisées avec ChatMe")
                         .font(.system(size: compact ? 11 : 12, weight: .medium))
                         .foregroundStyle(VipleMailPalette.inkSecondary)
                         .lineLimit(1)
@@ -156,6 +161,56 @@ public struct MailChatView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(VipleMailPalette.surface)
+    }
+
+    private var installChatMeBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "bell.badge.fill")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(VipleMailPalette.primary))
+
+            Text("Pour recevoir les notifications, installer ChatMe")
+                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(VipleMailPalette.ink)
+                .lineLimit(2)
+
+            Spacer(minLength: 4)
+
+            Button {
+                #if canImport(UIKit)
+                if let storeUrl = URL(string: "livriastore://app/com.viplenetwork.chatme"),
+                   UIApplication.shared.canOpenURL(storeUrl) {
+                    openURL(storeUrl)
+                    return
+                }
+                #endif
+                if let webUrl = URL(string: "https://chatme.viplenetwork.com") {
+                    openURL(webUrl)
+                }
+            } label: {
+                Text("Installer")
+                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(VipleMailPalette.primary))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(VipleMailPalette.primary.opacity(0.10))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .stroke(VipleMailPalette.primary.opacity(0.25), lineWidth: 1)
+                )
+        )
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
     }
 
     private var quickVipleContactsStrip: some View {
@@ -234,7 +289,7 @@ public struct MailChatView: View {
                         .foregroundStyle(session.unreadCount > 0 ? VipleMailPalette.primary : VipleMailPalette.inkMuted)
                 }
 
-                Text(session.peerEmail)
+                Text(session.displaySubtitle)
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(VipleMailPalette.primary)
                     .lineLimit(1)

@@ -30,6 +30,7 @@ public struct VipleMailBootstrapResponse: Codable, Sendable {
     public let friends: [VipleFriend]?
     public let agendaEvents: [VipleAgendaEvent]?
     public let activeIncomingCall: VipleVisioCall?
+    public let hasChatMeInstalled: Bool?
 }
 
 public struct VipleMailAuthResponse: Codable, Sendable {
@@ -757,6 +758,16 @@ public struct VipleChatSession: Codable, Identifiable, Equatable, Hashable, Send
     public var updatedAt: String
     public var unreadCount: Int
     public let isVipPeer: Bool
+    public var subtitle: String? = nil
+    public var kind: String? = nil
+    public var mailRteEnabled: Bool? = nil
+
+    public var displaySubtitle: String {
+        if let s = subtitle, !s.isEmpty { return s }
+        if kind == "group" { return "Groupe ChatMe" }
+        if kind == "channel" { return "Canal ChatMe" }
+        return peerEmail
+    }
 
     public var formattedRelativeDate: String {
         let iso = ISO8601DateFormatter()
@@ -853,6 +864,7 @@ public struct VipleChatMessage: Codable, Identifiable, Equatable, Hashable, Send
 
 public struct VipleChatSessionsResponse: Codable, Sendable {
     public let ok: Bool
+    public let hasChatMeInstalled: Bool?
     public let chatUnreadCount: Int?
     public let sessions: [VipleChatSession]?
 }

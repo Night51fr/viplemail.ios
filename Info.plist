@@ -37,6 +37,8 @@
 	<array>
 		<string>sms</string>
 		<string>messages</string>
+		<string>viplechatme</string>
+		<string>livriastore</string>
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
