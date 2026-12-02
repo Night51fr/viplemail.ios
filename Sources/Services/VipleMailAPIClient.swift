@@ -1272,4 +1272,27 @@ public final class VipleMailAPIClient {
             "eventId": eventId
         ])
     }
+
+    public struct PrivateRteAddonRequestResponse: Decodable, Sendable {
+        public let ok: Bool
+        public let reference: String?
+        public let message: String?
+        public let error: String?
+    }
+
+    public func requestPrivateRteAccess(
+        email: String,
+        cid: String?,
+        contactEmail: String,
+        usageType: String,
+        details: String
+    ) async throws -> PrivateRteAddonRequestResponse {
+        return try await postJSON("/addons/privaterte/request-access", body: [
+            "email": email,
+            "cid": cid ?? "",
+            "contactEmail": contactEmail,
+            "usageType": usageType,
+            "details": details
+        ])
+    }
 }

@@ -12,6 +12,7 @@ public struct MailSettingsView: View {
     @ObservedObject private var notifManager = VipleMailNotificationManager.shared
     @ObservedObject private var beta = VipleBetaStore.shared
     @State private var isShowingBetaFeaturesSheet: Bool = false
+    @State private var isShowingFeatureAddonsSheet: Bool = false
 
     @State private var displayNameField: String = ""
     @State private var personalMessageField: String = ""
@@ -42,6 +43,7 @@ public struct MailSettingsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 accountProfileCard
                 betaFeaturesEntryCard
+                featureAddonsEntryCard
                 if [.f047, .f049, .f093, .f097, .f099].contains(where: { beta.isEnabled($0) }) {
                     activeBetaSettingsShortcutsCard
                 }
@@ -129,6 +131,11 @@ public struct MailSettingsView: View {
                 .environmentObject(vm)
                 .preferredColorScheme(vm.preferredColorSchemeOverride)
         }
+        .sheet(isPresented: $isShowingFeatureAddonsSheet) {
+            VipleMailFeatureAddonsSheet()
+                .environmentObject(vm)
+                .preferredColorScheme(vm.preferredColorSchemeOverride)
+        }
         .onAppear {
             displayNameField = vm.currentUser?.displayName ?? ""
             personalMessageField = vm.currentUser?.personalMessage ?? ""
@@ -181,6 +188,48 @@ public struct MailSettingsView: View {
                             .background(Capsule().fill(beta.enabledCount > 0 ? VipleMailPalette.success : VipleMailPalette.primary))
                     }
                     Text("100 fonctions complètes (Productivité, Lecture, Rédaction, Motion, Sécurité, Chat, Visio, Agenda, CRM, Power-Tools) — désactivées par défaut.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(VipleMailPalette.inkSecondary)
+                        .multilineTextAlignment(.leading)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(VipleMailPalette.inkMuted)
+            }
+            .vipleMailCard(cornerRadius: 18, padding: 14)
+        }
+    }
+
+    private var featureAddonsEntryCard: some View {
+        Button {
+            isShowingFeatureAddonsSheet = true
+        } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.green.opacity(0.16))
+                        .frame(width: 48, height: 48)
+                    Image(systemName: "puzzlepiece.extension.fill")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(VipleMailPalette.success)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text("Ajouts de fonctions")
+                            .font(.system(size: 15.5, weight: .black, design: .rounded))
+                            .foregroundStyle(VipleMailPalette.ink)
+                        Text(vm.canUsePrivateRte ? "PrivateRTE actif" : "PrivateRTE")
+                            .font(.system(size: 10, weight: .black, design: .rounded))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(vm.canUsePrivateRte ? VipleMailPalette.success : VipleMailPalette.primary))
+                    }
+                    Text("Catalogue des fonctions complémentaires sur demande (Cenelis PrivateRTE — Demander l'accès & C'est quoi PrivateRTE).")
                         .font(.system(size: 12))
                         .foregroundStyle(VipleMailPalette.inkSecondary)
                         .multilineTextAlignment(.leading)
@@ -2043,5 +2092,262 @@ public struct MailSettingsView: View {
             }
         }
         .vipleMailCard(cornerRadius: 20, padding: 16)
+    }
+}
+
+// MARK: - Feuille « Ajouts de fonctions » -> PrivateRTE (« Demander l'accès » via Assistance Viple & « C'est quoi PrivateRTE »)
+
+public struct VipleMailFeatureAddonsSheet: View {
+    @EnvironmentObject private var vm: VipleMailViewModel
+    @Environment(\.dismiss) private var dismiss
+
+    public init() {}
+
+    public var body: some View {
+        NavigationStack {
+            List {
+                Section("Fonctions complémentaires disponibles") {
+                    NavigationLink {
+                        VipleMailPrivateRteAddonView()
+                            .environmentObject(vm)
+                    } label: {
+                        HStack(spacing: 14) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(VipleMailPalette.success.opacity(0.16))
+                                    .frame(width: 44, height: 44)
+                                Image(systemName: "key.shield.fill")
+                                    .font(.system(size: 20, weight: .bold))
+                                    .foregroundStyle(VipleMailPalette.success)
+                            }
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 6) {
+                                    Text("PrivateRTE")
+                                        .font(.system(size: 16, weight: .black, design: .rounded))
+                                    Text(vm.canUsePrivateRte ? "Activé" : "Sur demande")
+                                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 2)
+                                        .background(Capsule().fill((vm.canUsePrivateRte ? VipleMailPalette.success : VipleMailPalette.primary).opacity(0.16)))
+                                        .foregroundStyle(vm.canUsePrivateRte ? VipleMailPalette.success : VipleMailPalette.primary)
+                                }
+                                Text("Chiffrement post-quantique sans aucune clé détenue par Cenelis SA")
+                                    .font(.system(size: 12.5))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+            }
+            .navigationTitle("Ajouts de fonctions")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fermer") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+private struct VipleMailPrivateRteAddonView: View {
+    @EnvironmentObject private var vm: VipleMailViewModel
+
+    var body: some View {
+        List {
+            Section {
+                HStack(spacing: 12) {
+                    Image(systemName: "lock.laptopcomputer")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundStyle(VipleMailPalette.success)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Cenelis PrivateRTE")
+                            .font(.system(size: 17, weight: .black, design: .rounded))
+                        Text(vm.canUsePrivateRte ? "Accès actif sur votre boîte Viple Mail" : "Activation sur validation Assistance Viple")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(vm.canUsePrivateRte ? VipleMailPalette.success : .secondary)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section("Options PrivateRTE") {
+                NavigationLink {
+                    VipleMailPrivateRteRequestFormView()
+                        .environmentObject(vm)
+                } label: {
+                    Label("Demander l'accès", systemImage: "envelope.badge.shield.half.filled.fill")
+                        .font(.system(size: 15.5, weight: .bold))
+                        .foregroundStyle(VipleMailPalette.primary)
+                }
+
+                NavigationLink {
+                    VipleMailPrivateRteExplainerView()
+                } label: {
+                    Label("C'est quoi PrivateRTE", systemImage: "questionmark.circle.fill")
+                        .font(.system(size: 15.5, weight: .semibold))
+                }
+            }
+        }
+        .navigationTitle("PrivateRTE")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct VipleMailPrivateRteRequestFormView: View {
+    @EnvironmentObject private var vm: VipleMailViewModel
+    @State private var contactEmail: String = ""
+    @State private var usageType: String = "Échanges personnels confidentiels"
+    @State private var details: String = ""
+    @State private var isSubmitting: Bool = false
+    @State private var createdTicketRef: String? = nil
+    @State private var errorMsg: String? = nil
+
+    private let usageOptions = [
+        "Échanges personnels confidentiels",
+        "Activité professionnelle / Direction",
+        "Journalisme, juridique ou médical",
+        "Équipe ou projet sensible"
+    ]
+
+    var body: some View {
+        Form {
+            if let ref = createdTicketRef {
+                Section("Demande enregistrée") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 22))
+                                .foregroundStyle(VipleMailPalette.success)
+                            Text("Ticket Assistance Viple créé")
+                                .font(.system(size: 16, weight: .black, design: .rounded))
+                        }
+                        Text("Référence : \(ref)")
+                            .font(.system(size: 14, weight: .bold, design: .monospaced))
+                            .foregroundStyle(VipleMailPalette.primary)
+                        Text("Votre demande d'accès PrivateRTE a été transmise à Assistance Viple. Dès validation, l'option PrivateRTE apparaîtra dans la rédaction Viple Mail et Viple ChatMe.")
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 6)
+                }
+            } else {
+                Section("Votre compte Viple Mail") {
+                    TextField("E-mail de contact", text: $contactEmail)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled(true)
+                }
+
+                Section("Votre demande") {
+                    Picker("Cadre d'utilisation", selection: $usageType) {
+                        ForEach(usageOptions, id: \.self) { opt in
+                            Text(opt).tag(opt)
+                        }
+                    }
+                    TextField("Expliquez brièvement pourquoi vous souhaitez activer PrivateRTE…", text: $details, axis: .vertical)
+                        .lineLimit(4...9)
+                }
+
+                if let err = errorMsg {
+                    Section {
+                        Text(err)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(VipleMailPalette.danger)
+                    }
+                }
+
+                Section {
+                    Button {
+                        errorMsg = nil
+                        isSubmitting = true
+                        Task {
+                            let res = await vm.submitPrivateRteAccessRequest(
+                                contactEmail: contactEmail,
+                                usageType: usageType,
+                                details: details
+                            )
+                            isSubmitting = false
+                            if res.ok {
+                                createdTicketRef = res.reference.isEmpty ? "Enregistré" : res.reference
+                            } else {
+                                errorMsg = res.error ?? "Une erreur est survenue."
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Spacer()
+                            if isSubmitting {
+                                ProgressView()
+                            } else {
+                                Label("Envoyer la demande à Assistance Viple", systemImage: "paperplane.fill")
+                                    .font(.system(size: 15, weight: .bold))
+                            }
+                            Spacer()
+                        }
+                    }
+                    .disabled(isSubmitting || details.trimmingCharacters(in: .whitespacesAndNewlines).count < 5)
+                } footer: {
+                    Text("Ce formulaire ouvre automatiquement un ticket dans Assistance Viple (assistance.viplenetwork.com).")
+                }
+            }
+        }
+        .navigationTitle("Demander l'accès")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if contactEmail.isEmpty {
+                contactEmail = vm.activeMailboxEmail.isEmpty ? (vm.currentUser?.email ?? "") : vm.activeMailboxEmail
+            }
+        }
+    }
+}
+
+private struct VipleMailPrivateRteExplainerView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Qu'est-ce que Cenelis PrivateRTE ?")
+                        .font(.system(size: 18.5, weight: .black, design: .rounded))
+                    Text("Cenelis PrivateRTE est le protocole de chiffrement de bout en bout sans tiers de confiance conçu par Cenelis SA pour Viple Mail et Viple ChatMe. Vos courriers, discussions et pièces jointes sont chiffrés directement sur votre appareil avec une encapsulation hybride post-quantique (P-256 + ML-KEM-768) et un renouvellement asymétrique continu des clés.")
+                        .font(.system(size: 14.5))
+                        .lineSpacing(4)
+                    Text("Cenelis SA ne possède aucune clé de déchiffrement ni de bloc de recouvrement (envelope_recovery) : seuls vos appareils enregistrés et ceux de vos destinataires peuvent lire le contenu.")
+                        .font(.system(size: 14.5, weight: .medium))
+                        .lineSpacing(4)
+                }
+                .vipleMailCard(cornerRadius: 18, padding: 16)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Différences entre MailRTE et PrivateRTE")
+                        .font(.system(size: 17, weight: .black, design: .rounded))
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• MailRTE (Standard pour tous)")
+                            .font(.system(size: 14.5, weight: .bold))
+                            .foregroundStyle(VipleMailPalette.primary)
+                        Text("Chiffrement post-quantique (X25519 + ML-KEM-768), durée de lecture contrôlée (TTL), révocation serveur instantanée et continuité d'accès garantie par séquestre Cenelis audité en cas de perte d'appareil.")
+                            .font(.system(size: 13.5))
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Divider()
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• PrivateRTE (Sur demande via Assistance Viple)")
+                            .font(.system(size: 14.5, weight: .bold))
+                            .foregroundStyle(VipleMailPalette.success)
+                        Text("Zéro connaissance serveur (aucune clé chez Cenelis), Double Ratchet asymétrique auto-réparateur, profil signé anti-rétrogradation rejetant tout bloc envelope_recovery. En cas de perte de tous vos appareils autorisés, Cenelis ne peut techniquement pas restaurer les messages.")
+                            .font(.system(size: 13.5))
+                    }
+                }
+                .vipleMailCard(cornerRadius: 18, padding: 16)
+            }
+            .padding(16)
+        }
+        .background(VipleMailPalette.background)
+        .navigationTitle("C'est quoi PrivateRTE")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -2039,6 +2039,34 @@ public final class VipleMailViewModel: ObservableObject {
         return try? await VipleMailAPIClient.shared.autodiscoverExternalAccount(email: clean)
     }
 
+    public func submitPrivateRteAccessRequest(
+        contactEmail: String,
+        usageType: String,
+        details: String
+    ) async -> (ok: Bool, reference: String, error: String?) {
+        let owner = primaryHostedEmail
+        guard !owner.isEmpty else {
+            return (false, "", "Session Viple Mail non initialisée.")
+        }
+        do {
+            let res = try await VipleMailAPIClient.shared.requestPrivateRteAccess(
+                email: owner,
+                cid: currentCid,
+                contactEmail: contactEmail.isEmpty ? owner : contactEmail,
+                usageType: usageType,
+                details: details
+            )
+            if res.ok {
+                let ref = res.reference ?? ""
+                showToast(ref.isEmpty ? "Demande envoyée à Assistance Viple !" : "Ticket Assistance Viple \(ref) créé !")
+                return (true, ref, nil)
+            }
+            return (false, "", res.error ?? "Impossible d'envoyer la demande.")
+        } catch {
+            return (false, "", error.localizedDescription)
+        }
+    }
+
     public func testExternalMailConnection(
         externalEmail: String,
         imapHost: String,
