@@ -900,7 +900,7 @@ public struct ComposeMailView: View {
         VStack(alignment: .leading, spacing: 8) {
             if vm.canUsePrivateRte {
                 HStack(spacing: 9) {
-                    Image(systemName: "key.shield.fill")
+                    Image(systemName: "key.fill")
                         .font(.system(size: 14.5, weight: .semibold))
                         .foregroundStyle(Color(red: 0.02, green: 0.59, blue: 0.41))
 

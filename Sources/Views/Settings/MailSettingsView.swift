@@ -1924,7 +1924,7 @@ public struct MailSettingsView: View {
                 creditRow(
                     title: "PrivateRTE",
                     creator: "Cenelis SA",
-                    icon: "key.shield.fill",
+                    icon: "key.fill",
                     description: "Cenelis PrivateRTE protège vos courriers et messages comme MailRTE, mais l'entreprise Cenelis SA ne possède aucune clé permettant de les déchiffrer : seuls vos appareils et ceux de vos correspondants peuvent les lire.",
                     articleUrl: nil
                 )

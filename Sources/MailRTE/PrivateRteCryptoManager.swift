@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import Security
 
 // MARK: - Chiffrement de Bout en Bout Cenelis PrivateRTE (`cenelis.privaterte.v1`) — Zéro Clé Cenelis
 
@@ -81,7 +82,7 @@ public final class PrivateRteCryptoManager {
             let res: PrivateRteRegisterKeysResponse = try await VipleMailAPIClient.shared.postJSON("/privaterte/keys", body: [
                 "email": norm,
                 "cid": cid ?? "",
-                "deviceId": CenelisDeviceIdentity.shared.rawVendorOrPersistentId,
+                "deviceId": VipleMailAPIClient.shared.resolvedDeviceIdentifier,
                 "publicKeyX963": kr.primaryPublicX963Base64
             ])
             if res.ok, let kid = res.keyId {
