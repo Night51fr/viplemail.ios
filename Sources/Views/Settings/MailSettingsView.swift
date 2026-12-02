@@ -2297,7 +2297,7 @@ private struct VipleMailPrivateRteRequestFormView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if contactEmail.isEmpty {
-                contactEmail = vm.activeMailboxEmail.isEmpty ? (vm.currentUser?.email ?? "") : vm.activeMailboxEmail
+                contactEmail = vm.activeMailboxAddress.isEmpty ? (vm.currentUser?.email ?? "") : vm.activeMailboxAddress
             }
         }
     }
