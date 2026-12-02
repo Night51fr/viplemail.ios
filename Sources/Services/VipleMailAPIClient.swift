@@ -131,9 +131,9 @@ public final class VipleMailAPIClient {
 
         req.setValue("Viple Mail", forHTTPHeaderField: "X-Viple-App-Name")
         req.setValue(Self.clientVersion, forHTTPHeaderField: "X-Viple-Client-Version")
-        req.setValue("1.0", forHTTPHeaderField: "X-Cenelis-MailRTE-Version")
+        req.setValue("1.2", forHTTPHeaderField: "X-Cenelis-MailRTE-Version")
         req.setValue(UUID().uuidString.lowercased(), forHTTPHeaderField: "X-Viple-Request-Id")
-        req.setValue("VipleMail-iOS/\(Self.clientVersion) (\(safeModelName.isEmpty ? "iPhone" : safeModelName); \(safeOsVer.isEmpty ? "iOS" : safeOsVer); mail.viplemail.fr; MailRTE/1.0)", forHTTPHeaderField: "User-Agent")
+        req.setValue("VipleMail-iOS/\(Self.clientVersion) (\(safeModelName.isEmpty ? "iPhone" : safeModelName); \(safeOsVer.isEmpty ? "iOS" : safeOsVer); mail.viplemail.fr; MailRTE/1.2)", forHTTPHeaderField: "User-Agent")
         let currentToken = authToken ?? ""
         if !currentToken.isEmpty {
             req.setValue("Bearer \(currentToken)", forHTTPHeaderField: "Authorization")

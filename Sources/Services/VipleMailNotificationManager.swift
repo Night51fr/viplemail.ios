@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import SwiftUI
 import UserNotifications
 #if canImport(UIKit)
@@ -138,6 +139,7 @@ public final class VipleMailNotificationManager: NSObject, ObservableObject, UNU
 
     private var foregroundPollingTask: Task<Void, Never>? = nil
     private var backgroundGraceLoopTask: Task<Void, Never>? = nil
+    private var activePollTask: Task<Bool, Never>? = nil
     private var isPollInFlight: Bool = false
     private var pollGeneration: UInt64 = 0
     #if canImport(UIKit)
@@ -433,13 +435,15 @@ public final class VipleMailNotificationManager: NSObject, ObservableObject, UNU
                 let pushEnabled = self.attachedViewModel?.settings.pushNotificationsEnabled ?? true
                 let vipOnly = self.attachedViewModel?.settings.vipNotificationsOnly ?? false
                 if !ownerEmail.isEmpty {
-                    await VipleMailAPIClient.shared.registerDeviceForPush(
-                        email: ownerEmail,
-                        cid: cid,
-                        apnsToken: hex,
-                        notificationsEnabled: pushEnabled,
-                        vipOnly: vipOnly
-                    )
+                    Task {
+                        await VipleMailAPIClient.shared.registerDeviceForPush(
+                            email: ownerEmail,
+                            cid: cid,
+                            apnsToken: hex,
+                            notificationsEnabled: pushEnabled,
+                            vipOnly: vipOnly
+                        )
+                    }
                 }
             }
 
@@ -663,17 +667,18 @@ public final class VipleMailNotificationManager: NSObject, ObservableObject, UNU
     /// Exécute un cycle de sondage protégé contre l'annulation intempestive lors des transitions Premier Plan <-> Arrière-Plan.
     @discardableResult
     public func performNotificationPollCycle(isBackground: Bool) async -> Bool {
-        if isPollInFlight {
-            return true
+        if let inflight = activePollTask {
+            return await inflight.value
         }
         isPollInFlight = true
-        defer { isPollInFlight = false }
-
-        // Exécution dans une sous-tâche non héritière de l'annulation de `foregroundPollingTask`
-        // afin qu'un verrouillage d'écran pendant un sondage n'annule JAMAIS l'émission de la bannière iOS.
         let uninterruptibleCycle = Task { @MainActor [weak self] () -> Bool in
             guard let self else { return false }
             return await self.executeNotificationPollCycleCore(isBackground: isBackground)
+        }
+        activePollTask = uninterruptibleCycle
+        defer {
+            activePollTask = nil
+            isPollInFlight = false
         }
         return await uninterruptibleCycle.value
     }
@@ -810,6 +815,16 @@ public final class VipleMailNotificationManager: NSObject, ObservableObject, UNU
                     appendSeenMessageIds([entry.compKey, entry.item.id], for: ownerEmail)
                 }
             }
+            if toNotify.count > 5 {
+                let extraCount = toNotify.count - 5
+                let summaryContent = UNMutableNotificationContent()
+                summaryContent.title = "Viple Mail"
+                summaryContent.body = "+\(extraCount) autre(s) nouveau(x) courrier(s) dans votre boîte de réception."
+                if soundEnabled { summaryContent.sound = .default }
+                summaryContent.threadIdentifier = "viplemail-\(ownerEmail)"
+                let summaryReq = UNNotificationRequest(identifier: "viplemail.burst.summary", content: summaryContent, trigger: nil)
+                try? await UNUserNotificationCenter.current().add(summaryReq)
+            }
 
             // 2. Ensuite seulement, si l'application est active au premier plan, synchroniser la liste à l'écran
             if !effectiveBackground,
@@ -874,8 +889,12 @@ public final class VipleMailNotificationManager: NSObject, ObservableObject, UNU
             content.attachments = [avatarAttachment]
         }
 
+        let collapseHash = SHA256.hash(data: Data(item.id.trimmingCharacters(in: .whitespacesAndNewlines).utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+            .prefix(32)
         let req = UNNotificationRequest(
-            identifier: "viplemail.msg.\(item.id)",
+            identifier: "viplemail.msg.\(collapseHash)",
             content: content,
             trigger: nil
         )
@@ -1038,13 +1057,30 @@ public final class VipleMailNotificationManager: NSObject, ObservableObject, UNU
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        let messageId = notification.request.content.userInfo["messageId"] as? String
-        let chatSessionId = notification.request.content.userInfo["chatSessionId"] as? String
+        let userInfo = notification.request.content.userInfo
+        let messageId = userInfo["messageId"] as? String
+        let mailboxEmail = userInfo["mailboxEmail"] as? String
+        let chatSessionId = userInfo["chatSessionId"] as? String
+        let isLocal = notification.request.trigger == nil
         return await MainActor.run {
-            if let messageId,
-               !messageId.hasPrefix("test-"),
-               self.attachedViewModel?.openedMessage?.id == messageId {
-                return []
+            let ownerEmail = self.resolvedOwnerMailboxEmail()
+            if let messageId, !messageId.isEmpty, !messageId.hasPrefix("test-") {
+                if self.attachedViewModel?.openedMessage?.id == messageId {
+                    return []
+                }
+                if !ownerEmail.isEmpty {
+                    let itemMbx = (mailboxEmail ?? ownerEmail).lowercased()
+                    let compKey = "\(itemMbx)|\(messageId)"
+                    let (_, seenLookup) = self.loadSeenMessageIdsOrdered(for: ownerEmail)
+                    // Si APNs arrive en premier, on marque immédiatement l'identifiant comme vu pour empêcher un doublon local,
+                    // et si le failback local a déjà présenté ce message, on masque le second exemplaire.
+                    if !isLocal {
+                        if seenLookup.contains(compKey) || seenLookup.contains(messageId) {
+                            return []
+                        }
+                        self.appendSeenMessageIds([compKey, messageId], for: ownerEmail)
+                    }
+                }
             }
             if let chatSessionId,
                !chatSessionId.isEmpty,

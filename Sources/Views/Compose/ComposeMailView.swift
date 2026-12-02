@@ -25,6 +25,7 @@ public struct ComposeMailView: View {
     @State private var bodyField: String = ""
     @State private var priority: String = "Normal"
     @State private var includeSignature: Bool = true
+    @State private var sendWithPrivateRte: Bool = false
     @State private var disableMailRteForThisMail: Bool = false
     @State private var isShowingMailRteHelp: Bool = false
     @State private var notifyViaIMessageAfterSend: Bool = false
@@ -897,6 +898,34 @@ public struct ComposeMailView: View {
 
     private var mailRteOptionRow: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if vm.canUsePrivateRte {
+                HStack(spacing: 9) {
+                    Image(systemName: "key.shield.fill")
+                        .font(.system(size: 14.5, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.02, green: 0.59, blue: 0.41))
+
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Envoyer en PrivateRTE")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(VipleMailPalette.ink)
+                        Text("Chiffrement intégral sur votre appareil · aucune clé détenue par Cenelis")
+                            .font(.system(size: 11))
+                            .foregroundStyle(VipleMailPalette.inkSecondary)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    Toggle("Envoyer en PrivateRTE", isOn: $sendWithPrivateRte)
+                        .labelsHidden()
+                        .scaleEffect(0.88)
+                        .tint(Color(red: 0.02, green: 0.59, blue: 0.41))
+                        .onChange(of: sendWithPrivateRte) { _, val in
+                            if val { disableMailRteForThisMail = false }
+                        }
+                }
+                .padding(.bottom, 4)
+            }
+
             HStack(spacing: 9) {
                 Image(systemName: disableMailRteForThisMail ? "exclamationmark.shield.fill" : "lock.shield.fill")
                     .font(.system(size: 14.5, weight: .semibold))
@@ -926,6 +955,7 @@ public struct ComposeMailView: View {
                     .labelsHidden()
                     .scaleEffect(0.88)
                     .tint(VipleMailPalette.warning)
+                    .disabled(sendWithPrivateRte)
             }
 
             if disableMailRteForThisMail && !isShowingMailRteHelp {
@@ -1637,6 +1667,7 @@ public struct ComposeMailView: View {
     }
 
     private func populateInitialFields() {
+        sendWithPrivateRte = false
         disableMailRteForThisMail = false
         isShowingMailRteHelp = false
         let fallbackSender = vm.defaultSendingMailbox
@@ -1753,8 +1784,8 @@ public struct ComposeMailView: View {
             ? BetaComposerIntelligence.renderMarkdownToRichHTML(bodyField)
             : nil
 
-        // #021 : Fenêtre d'annulation d'envoi (Undo Send)
-        if beta.isEnabled(.f021) && !shouldOpenIMessage {
+        // #021 : Fenêtre d'annulation d'envoi (Undo Send) — désactivée lors d'un envoi chiffré PrivateRTE immédiat
+        if beta.isEnabled(.f021) && !shouldOpenIMessage && !sendWithPrivateRte {
             let finalText: String
             let activeSig = resolvedPlainSignature
             if includeSignature && !activeSig.isEmpty && !bodyField.contains("-- \n") && (vm.settings.signatureEnabled || beta.isEnabled(.f027)) {
@@ -1803,7 +1834,8 @@ public struct ComposeMailView: View {
                 attachments: attachments,
                 deliveryMode: "mail",
                 fromMailbox: effectiveSenderEmail,
-                disableMailRte: disableMailRteForThisMail
+                disableMailRte: disableMailRteForThisMail,
+                usePrivateRte: vm.canUsePrivateRte && sendWithPrivateRte
             )
             if ok {
                 beta.triggerCelebrationParticles()
@@ -1844,7 +1876,8 @@ public struct ComposeMailView: View {
                 attachments: attachments,
                 deliveryMode: "mail",
                 fromMailbox: effectiveSenderEmail,
-                disableMailRte: disableMailRteForThisMail
+                disableMailRte: disableMailRteForThisMail,
+                usePrivateRte: vm.canUsePrivateRte && sendWithPrivateRte
             )
             dismiss()
         }

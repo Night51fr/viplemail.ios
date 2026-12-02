@@ -75,6 +75,7 @@ public final class VipleMailViewModel: ObservableObject {
     @Published public var chatSessions: [VipleChatSession] = []
     @Published public var chatUnreadCount: Int = 0
     @Published public var hasChatMeInstalled: Bool = false
+    @Published public var canUsePrivateRte: Bool = false
 
     public var isChatMeAppInstalled: Bool {
         #if canImport(UIKit)
@@ -631,7 +632,14 @@ public final class VipleMailViewModel: ObservableObject {
                 self.activeMailboxAddress = resolvedMailbox
                 self.mailboxQuota = res.mailbox
                 self.folders = res.folders ?? []
-                self.messages = res.messages ?? []
+                self.canUsePrivateRte = res.canUsePrivateRte ?? false
+                var incomingMsgs = res.messages ?? []
+                await PrivateRteCryptoManager.shared.hydrateMessages(
+                    &incomingMsgs,
+                    ownerEmail: res.user?.email ?? resolvedMailbox,
+                    cid: res.user?.cid ?? self.currentCid
+                )
+                self.messages = incomingMsgs
                 self.contacts = res.contacts ?? []
                 if let srvGuests = res.sharedGuestMailboxes {
                     self.sharedGuestMailboxes = srvGuests.filter { !$0.isExpired() }
@@ -1312,9 +1320,14 @@ public final class VipleMailViewModel: ObservableObject {
                 cid: currentCid
             )
             if detail.ok {
-                self.activeThreadMessages = detail.thread
-                if let idx = messages.firstIndex(where: { $0.id == message.id }) {
-                    messages[idx] = detail.message
+                var hydratedThread = detail.thread
+                var hydratedMsg = [detail.message]
+                let ownerEm = currentUser?.email ?? msgMailbox
+                await PrivateRteCryptoManager.shared.hydrateMessages(&hydratedThread, ownerEmail: ownerEm, cid: currentCid)
+                await PrivateRteCryptoManager.shared.hydrateMessages(&hydratedMsg, ownerEmail: ownerEm, cid: currentCid)
+                self.activeThreadMessages = hydratedThread
+                if let idx = messages.firstIndex(where: { $0.id == message.id }), let firstM = hydratedMsg.first {
+                    messages[idx] = firstM
                 }
             }
         } catch { }
@@ -1520,12 +1533,63 @@ public final class VipleMailViewModel: ObservableObject {
         attachments: [VipleMailAttachment],
         deliveryMode: String = "mail",
         fromMailbox: String? = nil,
-        disableMailRte: Bool = false
+        disableMailRte: Bool = false,
+        usePrivateRte: Bool = false
     ) async -> Bool {
         let senderMailbox = (fromMailbox?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()).flatMap { $0.isEmpty ? nil : $0 } ?? defaultSendingMailbox
         guard !senderMailbox.isEmpty else { return false }
         isSendingMail = true
         defer { isSendingMail = false }
+
+        if usePrivateRte && !isDraft && deliveryMode == "mail" {
+            do {
+                let recipientsCsv = [to, cc, bcc]
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: ",")
+                let htmlPayload: String = {
+                    if let bodyHtml, !bodyHtml.isEmpty { return bodyHtml }
+                    let escaped = bodyText
+                        .replacingOccurrences(of: "&", with: "&amp;")
+                        .replacingOccurrences(of: "<", with: "&lt;")
+                        .replacingOccurrences(of: ">", with: "&gt;")
+                        .replacingOccurrences(of: "\n", with: "<br>")
+                    return "<div style=\"font-family:-apple-system,sans-serif;font-size:15px;line-height:1.55;\">\(escaped)</div>"
+                }()
+
+                let prteEnv = try await PrivateRteCryptoManager.shared.sealOutgoingMail(
+                    senderEmail: senderMailbox,
+                    cid: currentCid,
+                    recipientsCsv: recipientsCsv,
+                    subject: subject,
+                    bodyHtml: htmlPayload
+                )
+
+                var prteBody: [String: Any] = [
+                    "senderEmail": senderMailbox,
+                    "senderCid": currentCid ?? "",
+                    "to": to,
+                    "cc": cc,
+                    "bcc": bcc,
+                    "priority": priority,
+                    "usePrivateRte": true,
+                    "privateRteEnvelope": prteEnv
+                ]
+                if let replyToMessageId, !replyToMessageId.isEmpty { prteBody["replyToMessageId"] = replyToMessageId }
+
+                let sendRes: VipleMailSendResponse = try await VipleMailAPIClient.shared.postJSON("/send", body: prteBody)
+                guard sendRes.ok else {
+                    showToast(sendRes.error ?? "Impossible d'envoyer ce courrier en PrivateRTE.")
+                    return false
+                }
+                showToast(sendRes.message ?? "Courrier Cenelis PrivateRTE envoyé !")
+                await refreshBootstrap()
+                return true
+            } catch {
+                showToast(error.localizedDescription)
+                return false
+            }
+        }
 
         let encodedAttachments: [[String: Any]] = attachments.map { att in
             [

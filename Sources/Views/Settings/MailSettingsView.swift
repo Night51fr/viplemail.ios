@@ -59,6 +59,7 @@ public struct MailSettingsView: View {
                 signatureCard
                 vacationResponderCard
                 privacyLegalAndAccountDeletionCard
+                creditsCard
                 diagnosticsAndSignOutCard
             }
             .padding(16)
@@ -1902,6 +1903,97 @@ public struct MailSettingsView: View {
                 }
             }
         }
+    }
+
+    // MARK: - Crédits (MailRTE, PrivateRTE, Viple ID, Viple Visio & SwiftUI)
+
+    private var creditsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Crédits", systemImage: "sparkles")
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(VipleMailPalette.ink)
+
+            VStack(spacing: 10) {
+                creditRow(
+                    title: "MailRTE",
+                    creator: "Cenelis SA",
+                    icon: "lock.shield.fill",
+                    description: "Cenelis MailRTE est la protection conçue par Cenelis SA pour garder vos courriers et messages confidentiels, avec contrôle en direct de la durée de lecture et du retrait d'accès.",
+                    articleUrl: URL(string: "https://newswire.cenelis.com/article/cenelis-mailrte-protocole-chiffrement-temps-reel-post-quantique")
+                )
+                creditRow(
+                    title: "PrivateRTE",
+                    creator: "Cenelis SA",
+                    icon: "key.shield.fill",
+                    description: "Cenelis PrivateRTE protège vos courriers et messages comme MailRTE, mais l'entreprise Cenelis SA ne possède aucune clé permettant de les déchiffrer : seuls vos appareils et ceux de vos correspondants peuvent les lire.",
+                    articleUrl: nil
+                )
+                creditRow(
+                    title: "Viple ID",
+                    creator: "Cenelis SA",
+                    icon: "person.badge.shield.checkmark.fill",
+                    description: "Authentification et compte personnel unifié.",
+                    articleUrl: nil
+                )
+                creditRow(
+                    title: "Viple Visio",
+                    creator: "Cenelis SA",
+                    icon: "video.badge.waveform.fill",
+                    description: "Appels audio et salons vidéo en direct.",
+                    articleUrl: nil
+                )
+                creditRow(
+                    title: "SwiftUI",
+                    creator: "Apple Inc.",
+                    icon: "swift",
+                    description: "Interface iOS et iPadOS native.",
+                    articleUrl: nil
+                )
+            }
+        }
+        .vipleMailCard(cornerRadius: 20, padding: 16)
+    }
+
+    private func creditRow(title: String, creator: String, icon: String, description: String, articleUrl: URL?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(VipleMailPalette.primary)
+                Text(title)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(VipleMailPalette.ink)
+                Spacer()
+                Text(creator)
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(VipleMailPalette.primary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(VipleMailPalette.primary.opacity(0.12)))
+            }
+
+            Text(description)
+                .font(.system(size: 12.5))
+                .foregroundStyle(VipleMailPalette.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let articleUrl {
+                Link(destination: articleUrl) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "newspaper.fill")
+                            .font(.system(size: 11.5, weight: .bold))
+                        Text("Lire l'article sur Cenelis Newswire")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 10.5, weight: .bold))
+                    }
+                    .foregroundStyle(VipleMailPalette.primary)
+                    .padding(.top, 2)
+                }
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(VipleMailPalette.surfaceSubtle))
     }
 
     // MARK: - Diagnostics Serveur & Déconnexion

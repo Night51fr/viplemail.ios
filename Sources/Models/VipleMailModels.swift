@@ -31,6 +31,7 @@ public struct VipleMailBootstrapResponse: Codable, Sendable {
     public let agendaEvents: [VipleAgendaEvent]?
     public let activeIncomingCall: VipleVisioCall?
     public let hasChatMeInstalled: Bool?
+    public let canUsePrivateRte: Bool?
 }
 
 public struct VipleMailAuthResponse: Codable, Sendable {
@@ -287,9 +288,9 @@ public struct VipleMailMessage: Codable, Identifiable, Equatable, Hashable, Send
     public let recipientEmail: String
     public let ccEmail: String
     public let bccEmail: String
-    public let subject: String
-    public let snippet: String
-    public let bodyHtml: String
+    public var subject: String
+    public var snippet: String
+    public var bodyHtml: String
     public var isRead: Bool
     public var isStarred: Bool
     public var isPinned: Bool
@@ -314,6 +315,8 @@ public struct VipleMailMessage: Codable, Identifiable, Equatable, Hashable, Send
     public let externalProviderName: String?
     public let requiresCenelisPin: Bool?
     public let mailRteId: String?
+    public let isPrivateRte: Bool?
+    public let privateRteEnvelopeJson: String?
 
     public func effectiveMailboxEmail(fallback: String) -> String {
         if let mbx = mailboxEmail?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
