@@ -9,6 +9,7 @@ import UIKit
 
 public enum CenelisEcosystemApp: String, CaseIterable, Identifiable, Sendable {
     case vipleMail
+    case vipleChatMe
     case cenelisWorkspace
     case livriaStore
     case vipleEtMoi
@@ -22,6 +23,7 @@ public enum CenelisEcosystemApp: String, CaseIterable, Identifiable, Sendable {
     public var displayName: String {
         switch self {
         case .vipleMail:         return "Viple Mail"
+        case .vipleChatMe:       return "Viple ChatMe"
         case .cenelisWorkspace:  return "Cenelis Workspace"
         case .livriaStore:       return "Livria Store"
         case .vipleEtMoi:        return "Viple & Moi"
@@ -35,6 +37,7 @@ public enum CenelisEcosystemApp: String, CaseIterable, Identifiable, Sendable {
     public var subtitle: String {
         switch self {
         case .vipleMail:         return "Messagerie & Chiffrement Cenelis MailRTE"
+        case .vipleChatMe:       return "Messagerie Instantanée, Visio & MailRTE"
         case .cenelisWorkspace:  return "Portail Collaboratif & Gouvernance Cenelis"
         case .livriaStore:       return "Librairie Numérique & Édition Culturelle"
         case .vipleEtMoi:        return "Espace Personnel & Services Viple Live"
@@ -48,6 +51,7 @@ public enum CenelisEcosystemApp: String, CaseIterable, Identifiable, Sendable {
     public var assetName: String {
         switch self {
         case .vipleMail:         return "EcoIconVipleMail"
+        case .vipleChatMe:       return "EcoIconVipleChatMe"
         case .cenelisWorkspace:  return "EcoIconCenelisWorkspace"
         case .livriaStore:       return "EcoIconLivriaStore"
         case .vipleEtMoi:        return "EcoIconVipleEtMoi"
@@ -61,6 +65,7 @@ public enum CenelisEcosystemApp: String, CaseIterable, Identifiable, Sendable {
     public var fallbackSymbol: String {
         switch self {
         case .vipleMail:         return "envelope.open.fill"
+        case .vipleChatMe:       return "bubble.left.and.bubble.right.fill"
         case .cenelisWorkspace:  return "building.columns.fill"
         case .livriaStore:       return "book.closed.fill"
         case .vipleEtMoi:        return "person.crop.circle.badge.checkmark"
@@ -74,6 +79,7 @@ public enum CenelisEcosystemApp: String, CaseIterable, Identifiable, Sendable {
     public var signatureGlow: Color {
         switch self {
         case .vipleMail:         return Color(red: 0.14, green: 0.68, blue: 1.00)
+        case .vipleChatMe:       return Color(red: 0.08, green: 0.84, blue: 0.72)
         case .cenelisWorkspace:  return Color(red: 0.12, green: 0.76, blue: 0.54)
         case .livriaStore:       return Color(red: 0.68, green: 0.34, blue: 0.98)
         case .vipleEtMoi:        return Color(red: 0.36, green: 0.52, blue: 1.00)
@@ -88,6 +94,8 @@ public enum CenelisEcosystemApp: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .vipleMail:
             return [Color(red: 0.02, green: 0.22, blue: 0.72), Color(red: 0.08, green: 0.72, blue: 0.98)]
+        case .vipleChatMe:
+            return [Color(red: 0.05, green: 0.44, blue: 0.98), Color(red: 0.08, green: 0.84, blue: 0.72)]
         case .cenelisWorkspace:
             return [Color(red: 0.05, green: 0.22, blue: 0.16), Color(red: 0.10, green: 0.44, blue: 0.31)]
         case .livriaStore:
@@ -130,6 +138,16 @@ public enum CenelisEcosystemApp: String, CaseIterable, Identifiable, Sendable {
                     endPoint: .bottomTrailing
                 )
             }
+        case .vipleChatMe:
+            return LinearGradient(
+                colors: [
+                    Color(red: 0.020, green: 0.043, blue: 0.094),
+                    Color(red: 0.047, green: 0.118, blue: 0.275),
+                    Color(red: 0.027, green: 0.169, blue: 0.212)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
         default:
             return LinearGradient(
                 colors: fallbackGradient,
